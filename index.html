@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Koffie Register</title>
+<style>
+  :root {
+    --bg: #f5f1ea;
+    --card: #ffffff;
+    --ink: #2d2420;
+    --muted: #8a7d73;
+    --accent: #b3541e;
+    --accent-dark: #8f3f14;
+    --line: #e8e0d5;
+    --good: #4a7c59;
+    --warn: #c0392b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  header {
+    background: var(--ink);
+    color: #f5f1ea;
+    padding: 1.2rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  header h1 { font-size: 1.4rem; font-weight: 600; }
+  header .bean { font-size: 1.6rem; }
+  nav {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    flex-wrap: wrap;
+  }
+  nav button {
+    border: 1px solid var(--line);
+    background: transparent;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: var(--ink);
+  }
+  nav button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .card h2 { font-size: 1.1rem; margin-bottom: 1rem; color: var(--accent-dark); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem; }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+  input, select, textarea {
+    width: 100%;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 0.95rem;
+    background: #fffdf9;
+    color: var(--ink);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 0.6rem 1.3rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    margin-top: 0.75rem;
+  }
+  .btn:hover { background: var(--accent-dark); }
+  .btn.secondary { background: transparent; color: var(--accent-dark); border: 1px solid var(--accent); }
+  .btn.danger { background: transparent; color: var(--warn); border: 1px solid var(--warn); padding: 0.35rem 0.7rem; font-size: 0.8rem; margin-top: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { text-align: left; padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+  .empty { color: var(--muted); text-align: center; padding: 1.5rem; font-style: italic; }
+  .pill {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    background: #efe7dc;
+    color: var(--ink);
+    margin: 0.1rem 0.15rem 0.1rem 0;
+  }
+  .pill.low { background: #f8d7cf; color: var(--warn); }
+  .pill.done { background: #e0e0e0; color: #666; }
+  .rating { color: #d4881e; letter-spacing: 1px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem; margin-bottom: 1rem; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 0.9rem 1rem; }
+  .stat .num { font-size: 1.5rem; font-weight: 700; color: var(--accent-dark); }
+  .stat .lbl { font-size: 0.78rem; color: var(--muted); }
+  .hidden { display: none; }
+  .form-actions { display: flex; gap: 0.5rem; align-items: center; }
+  .msg { color: var(--good); font-size: 0.85rem; margin-top: 0.5rem; }
+  .bag-row td { padding-top: 0.7rem; }
+  @media (max-width: 600px) {
+    main { padding: 1rem; }
+    th:nth-child(n+5), td:nth-child(n+5) { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="bean">☕</span>
+  <h1>Koffie Register</h1>
+</header>
+<nav>
+  <button data-tab="bonen" class="active">Bonen / Zakken</button>
+  <button data-tab="brouwsels">Brouwsels</button>
+  <button data-tab="statistieken">Statistieken</button>
+</nav>
+<main>
+
+  <!-- ===== BONEN ===== -->
+  <section id="tab-bonen">
+    <div class="stats" id="bonen-stats"></div>
+    <div class="card">
+      <h2 id="bonen-form-title">Nieuwe zak bonen registreren</h2>
+      <form id="bonen-form">
+        <input type="hidden" id="boon-id">
+        <div class="grid">
+          <div><label for="boon-naam">Naam / blend *</label><input id="boon-naam" required placeholder="bv. Ethiopia Guji"></div>
+          <div><label for="boon-brander">Brander</label><input id="boon-brander" placeholder="bv. Brandpunt"></div>
+          <div><label for="boon-herkomst">Herkomst</label><input id="boon-herkomst" placeholder="bv. Ethiopië, Guji"></div>
+          <div><label for="boon-zaknummer">Zaknummer</label><input id="boon-zaknummer" placeholder="bv. Zak 1"></div>
+          <div><label for="boon-gewicht">Inhoud zak (g) *</label><input id="boon-gewicht" type="number" min="1" step="1" required placeholder="250"></div>
+          <div><label for="boon-branddatum">Branddatum</label><input id="boon-branddatum" type="date"></div>
+          <div><label for="boon-aankoopprijs">Prijs (€)</label><input id="boon-aankoopprijs" type="number" min="0" step="0.01" placeholder="12.50"></div>
+          <div><label for="boon-gebrand">Gebrandheid</label>
+            <select id="boon-gebrand">
+              <option value="licht">Licht</option>
+              <option value="medium" selected>Medium</option>
+              <option value="donker">Donker</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:0.75rem"><label for="boon-notitie">Notitie (smaakprofiel)</label><textarea id="boon-notitie" placeholder="bv. Bloemig, citrus, lichaam"></textarea></div>
+        <div class="form-actions">
+          <button type="submit" class="btn" id="boon-submit">Zak registreren</button>
+          <button type="button" class="btn secondary hidden" id="boon-cancel">Annuleren</button>
+          <span class="msg hidden" id="boon-msg">Opgeslagen ✓</span>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Geregistreerde zakken</h2>
+      <table>
+        <thead><tr><th>Zak</th><th>Boon</th><th>Branddatum</th><th>Over</th><th>Brouwsels</th><th></th></tr></thead>
+        <tbody id="bonen-lijst"></tbody>
+      </table>
+      <div class="empty hidden" id="bonen-leeg">Nog geen zakken geregistreerd. Voeg je eerste zak hierboven toe.</div>
+    </div>
+  </section>
+
+  <!-- ===== BROUWSELS ===== -->
+  <section id="tab-brouwsels" class="hidden">
+    <div class="stats" id="brouwsel-stats"></div>
+    <div class="card">
+      <h2>Nieuw brouwsel toevoegen</h2>
+      <form id="brouwsel-form">
+        <input type="hidden" id="brouwsel-id">
+        <div class="grid">
+          <div><label for="brouwsel-boon">Bonen selecteren *</label><select id="brouwsel-boon" required></select></div>
+          <div><label for="brouwsel-datum">Datum *</label><input id="brouwsel-datum" type="date" required></div>
+          <div><label for="brouwsel-methode">Zetmethode</label>
+            <select id="brouwsel-methode">
+              <option>V60</option><option>Chemex</option><option>Aeropress</option>
+              <option>Espresso</option><option>Moka pot</option><option>French press</option>
+              <option>Moccamaster / filter</option><option>Koffiezetter</option><option>Overig</option>
+            </select>
+          </div>
+          <div><label for="brouwsel-koffie">Koffie gebruikt (g) *</label><input id="brouwsel-koffie" type="number" min="0.1" step="0.1" required placeholder="15"></div>
+          <div><label for="brouwsel-water">Water (g)</label><input id="brouwsel-water" type="number" min="0" step="0.1" placeholder="250"></div>
+          <div><label for="brouwsel-ratio">Ratio</label><input id="brouwsel-ratio" readonly placeholder="—"></div>
+          <div><label for="brouwsel-tijd">Brouwtijd (min:sec)</label><input id="brouwsel-tijd" type="time" step="1" /></div>
+          <div><label for="brouwsel-cijfer">Beoordeling</label>
+            <select id="brouwsel-cijfer">
+              <option value="">—</option>
+              <option>1</option><option>2</option><option>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option>
+              <option>9</option><option>10</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:0.75rem"><label for="brouwsel-notitie">Notitie (smaak, recept)</label><textarea id="brouwsel-notitie" placeholder="bv. 94°C, 3 pours, helder en zoet"></textarea></div>
+        <div class="form-actions">
+          <button type="submit" class="btn" id="brouwsel-submit">Brouwsel toevoegen</button>
+          <button type="button" class="btn secondary hidden" id="brouwsel-cancel">Annuleren</button>
+          <span class="msg hidden" id="brouwsel-msg">Opgeslagen ✓</span>
+        </div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Brouwhistorie</h2>
+      <table>
+        <thead><tr><th>Datum</th><th>Boon</th><th>Methode</th><th>Dosering</th><th>Cijfer</th><th></th></tr></thead>
+        <tbody id="brouwsel-lijst"></tbody>
+      </table>
+      <div class="empty hidden" id="brouwsel-leeg">Nog geen brouwsels. Voeg je eerste brouwsel toe.</div>
+    </div>
+  </section>
+
+  <!-- ===== STATISTIEKEN ===== -->
+  <section id="tab-statistieken" class="hidden">
+    <div class="card">
+      <h2>Gebruik per zak</h2>
+      <table>
+        <thead><tr><th>Zak</th><th>Boon</th><th>Verbruikt</th><th>Nog over</th><th>Brouwsels</th><th>Gem. cijfer</th></tr></thead>
+        <tbody id="stat-lijst"></tbody>
+      </table>
+      <div class="empty hidden" id="stat-leeg">Nog geen gegevens.</div>
+    </div>
+    <div class="card">
+      <h2>Top bonen</h2>
+      <table>
+        <thead><tr><th>Boon</th><th>Brouwsels</th><th>Gem. cijfer</th></tr></thead>
+        <tbody id="top-lijst"></tbody>
+      </table>
+      <div class="empty hidden" id="top-leeg">Nog geen beoordelingen.</div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  const BONEN_KEY = 'koffie.bonen';
+  const BROUWSELS_KEY = 'koffie.brouwsels';
+
+  function load(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) { return fallback; }
+  }
+  function save(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
+
+  let bonen = load(BONEN_KEY, []);
+  let brouwsels = load(BROUWSELS_KEY, []);
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  function datumStr(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso + 'T00:00:00');
+    return isNaN(d) ? iso : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function boonLabel(b) {
+    const delen = [b.naam];
+    if (b.brander) delen.push(b.brander);
+    if (b.zaknummer) delen.push(b.zaknummer);
+    return delen.join(' · ');
+  }
+  function verbruikt(boonId) {
+    return brouwsels
+      .filter(x => x.boonId === boonId)
+      .reduce((s, x) => s + (parseFloat(x.koffie) || 0), 0);
+  }
+
+  // ---- tabs ----
+  const tabs = document.querySelectorAll('nav button');
+  tabs.forEach(btn => btn.addEventListener('click', () => {
+    tabs.forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+    document.getElementById('tab-' + btn.dataset.tab).classList.remove('hidden');
+  }));
+
+  // ---- bonen ----
+  const bonenForm = document.getElementById('bonen-form');
+  const boonCancel = document.getElementById('boon-cancel');
+  const boonMsg = document.getElementById('boon-msg');
+
+  bonenForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const id = document.getElementById('boon-id').value;
+    const data = {
+      naam: document.getElementById('boon-naam').value.trim(),
+      brander: document.getElementById('boon-brander').value.trim(),
+      herkomst: document.getElementById('boon-herkomst').value.trim(),
+      zaknummer: document.getElementById('boon-zaknummer').value.trim(),
+      gewicht: parseFloat(document.getElementById('boon-gewicht').value) || 0,
+      branddatum: document.getElementById('boon-branddatum').value,
+      prijs: document.getElementById('boon-aankoopprijs').value,
+      gebrand: document.getElementById('boon-gebrand').value,
+      notitie: document.getElementById('boon-notitie').value.trim()
+    };
+    if (!data.naam || data.gewicht <= 0) return;
+    if (id) {
+      const b = bonen.find(x => x.id === id);
+      Object.assign(b, data);
+    } else {
+      bonen.unshift(Object.assign({ id: uid(), aangemaakt: new Date().toISOString() }, data));
+    }
+    save(BONEN_KEY, bonen);
+    bonenForm.reset();
+    document.getElementById('boon-gebrand').value = 'medium';
+    resetBoonForm();
+    toonFlits(boonMsg);
+    render();
+  });
+
+  boonCancel.addEventListener('click', resetBoonForm);
+
+  function resetBoonForm() {
+    document.getElementById('boon-id').value = '';
+    document.getElementById('bonen-form-title').textContent = 'Nieuwe zak bonen registreren';
+    document.getElementById('boon-submit').textContent = 'Zak registreren';
+    boonCancel.classList.add('hidden');
+  }
+  function startBewerkBoon(id) {
+    const b = bonen.find(x => x.id === id);
+    if (!b) return;
+    document.getElementById('boon-id').value = b.id;
+    document.getElementById('boon-naam').value = b.naam;
+    document.getElementById('boon-brander').value = b.brander || '';
+    document.getElementById('boon-herkomst').value = b.herkomst || '';
+    document.getElementById('boon-zaknummer').value = b.zaknummer || '';
+    document.getElementById('boon-gewicht').value = b.gewicht;
+    document.getElementById('boon-branddatum').value = b.branddatum || '';
+    document.getElementById('boon-aankoopprijs').value = b.prijs || '';
+    document.getElementById('boon-gebrand').value = b.gebrand || 'medium';
+    document.getElementById('boon-notitie').value = b.notitie || '';
+    document.getElementById('bonen-form-title').textContent = 'Zak bewerken';
+    document.getElementById('boon-submit').textContent = 'Wijzigingen opslaan';
+    boonCancel.classList.remove('hidden');
+    document.getElementById('tab-bonen').classList.remove('hidden');
+    document.getElementById('bonen-form-title').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function verwijderBoon(id) {
+    const n = brouwsels.filter(x => x.boonId === id).length;
+    const naam = boonLabel(bonen.find(b => b.id === id) || {});
+    const vraag = n
+      ? `"${naam}" heeft ${n} brouwsel(s). Ook die worden verwijderd. Doorgaan?`
+      : `"${naam}" verwijderen?`;
+    if (!confirm(vraag)) return;
+    bonen = bonen.filter(b => b.id !== id);
+    brouwsels = brouwsels.filter(x => x.boonId !== id);
+    save(BONEN_KEY, bonen);
+    save(BROUWSELS_KEY, brouwsels);
+    resetBoonForm();
+    render();
+  }
+
+  function toonFlits(el) {
+    el.classList.remove('hidden');
+    setTimeout(() => el.classList.add('hidden'), 1600);
+  }
+
+  function renderBonen() {
+    const tbody = document.getElementById('bonen-lijst');
+    tbody.innerHTML = bonen.map(b => {
+      const over = b.gewicht - verbruikt(b.id);
+      let pill = `<span class="pill">${Math.max(over, 0).toFixed(0)} g over</span>`;
+      if (over <= 0) pill = `<span class="pill done">op</span>`;
+      else if (over <= b.gewicht * 0.15) pill = `<span class="pill low">${over.toFixed(0)} g over</span>`;
+      return `<tr class="bag-row">
+        <td><strong>${esc(b.zaknummer || '—')}</strong></td>
+        <td>${esc(boonLabel(b))}${b.herkomst ? `<br><small style="color:var(--muted)">${esc(b.herkomst)}</small>` : ''}</td>
+        <td>${datumStr(b.branddatum)}</td>
+        <td>${pill}</td>
+        <td>${brouwsels.filter(x => x.boonId === b.id).length}</td>
+        <td style="white-space:nowrap">
+          <button class="btn secondary" data-edit-boon="${b.id}" style="margin-top:0;padding:0.35rem 0.7rem;font-size:0.8rem">Bewerk</button>
+          <button class="btn danger" data-del-boon="${b.id}">Verwijder</button>
+        </td>
+      </tr>`;
+    }).join('');
+    document.getElementById('bonen-leeg').classList.toggle('hidden', bonen.length > 0);
+
+    const totGewicht = bonen.reduce((s, b) => s + b.gewicht, 0);
+    const totOver = bonen.reduce((s, b) => s + Math.max(b.gewicht - verbruikt(b.id), 0), 0);
+    document.getElementById('bonen-stats').innerHTML = `
+      <div class="stat"><div class="num">${bonen.length}</div><div class="lbl">zakken geregistreerd</div></div>
+      <div class="stat"><div class="num">${(totOver / 1000).toFixed(2)} kg</div><div class="lbl">koffie nog over</div></div>
+      <div class="stat"><div class="num">${brouwsels.length}</div><div class="lbl">totaal brouwsels</div></div>`;
+  }
+
+  // ---- brouwsels ----
+  const brouwselForm = document.getElementById('brouwsel-form');
+  const brouwselCancel = document.getElementById('brouwsel-cancel');
+  const brouwselMsg = document.getElementById('brouwsel-msg');
+  const boonSelect = document.getElementById('brouwsel-boon');
+  const koffieInput = document.getElementById('brouwsel-koffie');
+  const waterInput = document.getElementById('brouwsel-water');
+  const ratioInput = document.getElementById('brouwsel-ratio');
+
+  function vulBoonSelect(geselecteerdId) {
+    const opts = bonen.map(b => {
+      const over = b.gewicht - verbruikt(b.id);
+      const lbl = boonLabel(b) + (over > 0 ? ` (${Math.round(over)} g over)` : ' (op)');
+      return `<option value="${b.id}" ${b.id === geselecteerdId ? 'selected' : ''}>${esc(lbl)}</option>`;
+    });
+    boonSelect.innerHTML = opts.length
+      ? opts.join('')
+      : '<option value="">— registreer eerst bonen —</option>';
+  }
+
+  function updateRatio() {
+    const k = parseFloat(koffieInput.value);
+    const w = parseFloat(waterInput.value);
+    ratioInput.value = (k > 0 && w > 0) ? '1 : ' + (w / k).toFixed(1) : '';
+  }
+  koffieInput.addEventListener('input', updateRatio);
+  waterInput.addEventListener('input', updateRatio);
+
+  brouwselForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const id = document.getElementById('brouwsel-id').value;
+    const data = {
+      boonId: boonSelect.value,
+      datum: document.getElementById('brouwsel-datum').value,
+      methode: document.getElementById('brouwsel-methode').value,
+      koffie: parseFloat(koffieInput.value) || 0,
+      water: parseFloat(waterInput.value) || null,
+      tijd: document.getElementById('brouwsel-tijd').value,
+      cijfer: document.getElementById('brouwsel-cijfer').value,
+      notitie: document.getElementById('brouwsel-notitie').value.trim()
+    };
+    if (!data.boonId || !data.datum || data.koffie <= 0) return;
+    if (id) {
+      Object.assign(brouwsels.find(x => x.id === id), data);
+    } else {
+      brouwsels.unshift(Object.assign({ id: uid() }, data));
+    }
+    brouwsels.sort((a, b) => (b.datum || '').localeCompare(a.datum || ''));
+    save(BROUWSELS_KEY, brouwsels);
+    brouwselForm.reset();
+    document.getElementById('brouwsel-datum').value = new Date().toISOString().slice(0, 10);
+    resetBrouwselForm();
+    toonFlits(brouwselMsg);
+    render();
+  });
+
+  brouwselCancel.addEventListener('click', resetBrouwselForm);
+
+  function resetBrouwselForm() {
+    document.getElementById('brouwsel-id').value = '';
+    document.getElementById('brouwsel-submit').textContent = 'Brouwsel toevoegen';
+    brouwselCancel.classList.add('hidden');
+    updateRatio();
+  }
+  function startBewerkBrouwsel(id) {
+    const x = brouwsels.find(v => v.id === id);
+    if (!x) return;
+    vulBoonSelect(x.boonId);
+    document.getElementById('brouwsel-id').value = x.id;
+    document.getElementById('brouwsel-datum').value = x.datum || '';
+    document.getElementById('brouwsel-methode').value = x.methode || 'V60';
+    koffieInput.value = x.koffie;
+    waterInput.value = x.water || '';
+    document.getElementById('brouwsel-tijd').value = x.tijd || '';
+    document.getElementById('brouwsel-cijfer').value = x.cijfer || '';
+    document.getElementById('brouwsel-notitie').value = x.notitie || '';
+    document.getElementById('brouwsel-submit').textContent = 'Wijzigingen opslaan';
+    brouwselCancel.classList.remove('hidden');
+    updateRatio();
+    document.getElementById('tab-brouwsels').classList.remove('hidden');
+    document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+    document.getElementById('tab-brouwsels').classList.remove('hidden');
+    tabs.forEach(b => b.classList.toggle('active', b.dataset.tab === 'brouwsels'));
+  }
+  function verwijderBrouwsel(id) {
+    if (!confirm('Dit brouwsel verwijderen?')) return;
+    brouwsels = brouwsels.filter(x => x.id !== id);
+    save(BROUWSELS_KEY, brouwsels);
+    render();
+  }
+
+  function renderBrouwsels() {
+    const tbody = document.getElementById('brouwsel-lijst');
+    tbody.innerHTML = brouwsels.map(x => {
+      const b = bonen.find(v => v.id === x.boonId);
+      const naam = b ? boonLabel(b) : '(verwijderde bonen)';
+      const sterren = x.cijfer ? `<span class="rating">${'★'.repeat(+x.cijfer) || ''}</span> ${esc(x.cijfer)}/10` : '—';
+      return `<tr>
+        <td>${datumStr(x.datum)}</td>
+        <td>${esc(naam)}${x.notitie ? `<br><small style="color:var(--muted)">${esc(x.notitie)}</small>` : ''}</td>
+        <td>${esc(x.methode || '—')}${x.tijd ? ` <small style="color:var(--muted)">${esc(x.tijd)}</small>` : ''}</td>
+        <td>${x.koffie} g${x.water ? ` / ${x.water} g` : ''}</td>
+        <td>${sterren}</td>
+        <td style="white-space:nowrap">
+          <button class="btn secondary" data-edit-brouwsel="${x.id}" style="margin-top:0;padding:0.35rem 0.7rem;font-size:0.8rem">Bewerk</button>
+          <button class="btn danger" data-del-brouwsel="${x.id}">✕</button>
+        </td>
+      </tr>`;
+    }).join('');
+    document.getElementById('brouwsel-leeg').classList.toggle('hidden', brouwsels.length > 0);
+
+    const gewogen = brouwsels.filter(x => x.cijfer);
+    const gem = gewogen.length
+      ? (gewogen.reduce((s, x) => s + (+x.cijfer), 0) / gewogen.length).toFixed(1)
+      : '—';
+    const totaalKoffie = brouwsels.reduce((s, x) => s + (x.koffie || 0), 0);
+    document.getElementById('brouwsel-stats').innerHTML = `
+      <div class="stat"><div class="num">${brouwsels.length}</div><div class="lbl">brouwsels</div></div>
+      <div class="stat"><div class="num">${gem}</div><div class="lbl">gemiddeld cijfer</div></div>
+      <div class="stat"><div class="num">${totaalKoffie.toFixed(0)} g</div><div class="lbl">koffie gebrouwen</div></div>`;
+  }
+
+  // ---- statistieken ----
+  function renderStats() {
+    const tbody = document.getElementById('stat-lijst');
+    tbody.innerHTML = bonen.map(b => {
+      const vb = verbruikt(b.id);
+      const over = b.gewicht - vb;
+      const eigen = brouwsels.filter(x => x.boonId === b.id);
+      const gw = eigen.filter(x => x.cijfer);
+      const gem = gw.length ? (gw.reduce((s, x) => s + (+x.cijfer), 0) / gw.length).toFixed(1) : '—';
+      return `<tr>
+        <td><strong>${esc(b.zaknummer || '—')}</strong></td>
+        <td>${esc(boonLabel(b))}</td>
+        <td>${vb.toFixed(0)} g (${b.gewicht ? Math.min(100, Math.round(vb / b.gewicht * 100)) : 0}%)</td>
+        <td>${Math.max(over, 0).toFixed(0)} g</td>
+        <td>${eigen.length}</td>
+        <td>${gem}</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('stat-leeg').classList.toggle('hidden', bonen.length > 0);
+
+    const perBoon = {};
+    brouwsels.forEach(x => {
+      if (!x.cijfer) return;
+      const naam = boonLabel(bonen.find(b => b.id === x.boonId) || { naam: '(onbekend)' });
+      (perBoon[naam] = perBoon[naam] || []).push(+x.cijfer);
+    });
+    const rangschik = Object.entries(perBoon)
+      .map(([naam, cijfers]) => ({ naam, n: cijfers.length, gem: cijfers.reduce((a, b) => a + b, 0) / cijfers.length }))
+      .sort((a, b) => b.gem - a.gem);
+    document.getElementById('top-lijst').innerHTML = rangschik.map(r =>
+      `<tr><td>${esc(r.naam)}</td><td>${r.n}</td><td>${r.gem.toFixed(1)}</td></tr>`
+    ).join('');
+    document.getElementById('top-leeg').classList.toggle('hidden', rangschik.length > 0);
+  }
+
+  // ---- event delegation ----
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+    if (t.dataset.editBoon) startBewerkBoon(t.dataset.editBoon);
+    else if (t.dataset.delBoon) verwijderBoon(t.dataset.delBoon);
+    else if (t.dataset.editBrouwsel) startBewerkBrouwsel(t.dataset.editBrouwsel);
+    else if (t.dataset.delBrouwsel) verwijderBrouwsel(t.dataset.delBrouwsel);
+  });
+
+  function render() {
+    vulBoonSelect(boonSelect.value);
+    renderBonen();
+    renderBrouwsels();
+    renderStats();
+  }
+
+  document.getElementById('brouwsel-datum').value = new Date().toISOString().slice(0, 10);
+  render();
+})();
+</script>
+</body>
+</html>
